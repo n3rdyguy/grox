@@ -1842,6 +1842,9 @@ async fn async_main(args: PagerArgs) -> Result<()> {
             Command::Doctor(_) => {
                 unreachable!("doctor was consumed before runtime startup")
             }
+            Command::Codex(codex_args) => {
+                return xai_grok_pager::codex::run(codex_args).await;
+            }
             Command::Inspect { json } => {
                 let cwd = std::env::current_dir().unwrap_or_default();
                 xai_grok_shell::inspect::inspect(&cwd, json).await?;
@@ -1924,27 +1927,11 @@ async fn async_main(args: PagerArgs) -> Result<()> {
             Command::Memory(memory_args) => {
                 return xai_grok_pager::memory_cmd::run(memory_args);
             }
-            Command::Update {
-                check,
-                json,
-                force_reinstall,
-                version,
-                alpha,
-                stable,
-                enterprise,
-            } => {
-                init_tracing_simple("cli");
-                let _otel_guard = xai_grok_telemetry::otel_layer::otel_guard();
-                let channel_switch = get_channel_switch(alpha, stable, enterprise);
-                return run_update_command(
-                    check,
-                    json,
-                    force_reinstall,
-                    version,
-                    channel_switch,
-                    &update_config,
-                )
-                .await;
+            Command::Update { .. } => {
+                anyhow::bail!(
+                    "Grox does not use the xAI binary updater. Pull the latest changes from \
+                     https://github.com/micic-mihajlo/grox and rebuild."
+                );
             }
             Command::Login {
                 legacy: _,
@@ -2160,15 +2147,10 @@ fn build_update_config() -> UpdateConfig {
 }
 /// Central gate for auto-update checks; add new suppression rules here,
 /// not at call sites.
-fn should_check_for_updates(no_auto_update_flag: bool) -> bool {
-    if cfg!(debug_assertions) {
-        return false;
-    }
-    if no_auto_update_flag {
-        return false;
-    }
-    !std::env::var_os("GROK_DISABLE_AUTOUPDATER")
-        .is_some_and(|v| env_flag_enabled(&v.to_string_lossy()))
+fn should_check_for_updates(_no_auto_update_flag: bool) -> bool {
+    // Grox is source-distributed. The inherited updater downloads official
+    // Grok Build artifacts and would replace this fork's binary.
+    false
 }
 /// Gate for the stdio agent's background auto-update: only the direct stdio
 /// agent, from the managed install. Other modes update in `run_agent_command`.
