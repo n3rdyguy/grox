@@ -24,6 +24,8 @@ use xai_grok_shell::{
     util::grok_home::grok_home,
 };
 
+use super::router::GroxAgent;
+
 /// Extra slack when joining the agent OS thread after cancel so the flush
 /// can finish and the thread can unwind.
 const AGENT_JOIN_SLACK: Duration = Duration::from_secs(2);
@@ -210,16 +212,16 @@ pub async fn spawn_grok_shell(
 
     let skills_paths = agent_config.skills.paths.clone();
 
-    let spawn_fn: Box<dyn FnOnce(AcpClientTx) -> Result<Rc<MvpAgent>> + Send + 'static> = {
+    let spawn_fn: Box<dyn FnOnce(AcpClientTx) -> Result<Rc<GroxAgent>> + Send + 'static> = {
         Box::new(move |client_tx| {
             let gateway = AcpGatewaySender::new(client_tx);
 
             let mut agent =
-                MvpAgent::with_models(gateway, &agent_config, auth_manager, models_manager);
+                MvpAgent::with_models(gateway.clone(), &agent_config, auth_manager, models_manager);
             if let Some(mc) = memory_config {
                 agent.set_memory_config(mc);
             }
-            Ok(Rc::new(agent))
+            Ok(Rc::new(GroxAgent::new(Rc::new(agent), gateway)))
         })
     };
 
@@ -240,7 +242,7 @@ pub async fn spawn_grok_shell(
 /// The agent runs on a single-threaded tokio LocalSet runtime.
 /// RPC requests go directly to the agent via Rc, bypassing simplex pipes.
 fn spawn_agent_thread_direct(
-    spawn_agent: Box<dyn FnOnce(AcpClientTx) -> Result<Rc<MvpAgent>> + Send + 'static>,
+    spawn_agent: Box<dyn FnOnce(AcpClientTx) -> Result<Rc<GroxAgent>> + Send + 'static>,
     channel: AcpAgentChannel,
     cancel: CancellationToken,
     skills_paths: Vec<String>,
