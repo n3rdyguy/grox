@@ -20,7 +20,7 @@ pub(crate) fn effort_description(level: ReasoningEffort) -> &'static str {
         ReasoningEffort::Low => "Faster, lighter reasoning",
         ReasoningEffort::Medium => "Balanced reasoning",
         ReasoningEffort::High => "Heavy reasoning",
-        ReasoningEffort::Xhigh => "Extended reasoning",
+        ReasoningEffort::Xhigh => "Maximum reasoning",
         ReasoningEffort::Max => "Maximum single-agent reasoning",
         ReasoningEffort::Ultra => "Maximum reasoning with automatic delegation",
     }

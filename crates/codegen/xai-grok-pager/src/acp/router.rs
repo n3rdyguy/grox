@@ -57,21 +57,6 @@ impl GroxAgent {
         }
     }
 
-    /// Forward skill reloads to the Grok backend (used by the skills watcher).
-    pub(crate) fn reload_skills_all_sessions(&self) -> usize {
-        self.grok.reload_skills_all_sessions()
-    }
-
-    /// Forward command re-advertisement to the Grok backend.
-    pub(crate) fn advertise_commands_all_sessions(&self) -> usize {
-        self.grok.advertise_commands_all_sessions()
-    }
-
-    /// Flush every live Grok session actor before process exit.
-    pub(crate) async fn flush_all_sessions(&self, grace: std::time::Duration) {
-        self.grok.flush_all_sessions(grace).await
-    }
-
     async fn discover_codex(&self) {
         if self.codex.borrow().is_some() || self.codex_unavailable.borrow().is_some() {
             return;

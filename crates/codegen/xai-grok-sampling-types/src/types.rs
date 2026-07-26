@@ -770,7 +770,7 @@ pub enum ReasoningEffort {
     Medium,
     High,
     Xhigh,
-    /// Maximum single-agent depth (Grok Responses API and Codex app-server).
+    /// Codex app-server tier above `xhigh` for maximum single-agent depth.
     Max,
     /// Codex app-server tier that enables automatic subagent delegation.
     Ultra,
@@ -784,10 +784,7 @@ impl ReasoningEffort {
             Self::Low => crate::rs::ReasoningEffort::Low,
             Self::Medium => crate::rs::ReasoningEffort::Medium,
             Self::High => crate::rs::ReasoningEffort::High,
-            Self::Xhigh => crate::rs::ReasoningEffort::Xhigh,
-            // Codex-only Ultra has no Responses API twin; collapse to xhigh.
-            Self::Max => crate::rs::ReasoningEffort::Max,
-            Self::Ultra => crate::rs::ReasoningEffort::Xhigh,
+            Self::Xhigh | Self::Max | Self::Ultra => crate::rs::ReasoningEffort::Xhigh,
         }
     }
 
@@ -846,9 +843,10 @@ impl std::str::FromStr for ReasoningEffort {
             "low" => Ok(Self::Low),
             "medium" => Ok(Self::Medium),
             "high" => Ok(Self::High),
-            "xhigh" => Ok(Self::Xhigh),
-            // First-class Max (Grok Responses API + Codex single-agent max).
-            "max" => Ok(Self::Max),
+            // Keep `max` as the historical Grok CLI alias of `xhigh` here.
+            // A model catalog can still expose first-class `Max` by
+            // deserializing an effort option whose value is `"max"`.
+            "xhigh" | "max" => Ok(Self::Xhigh),
             "ultra" => Ok(Self::Ultra),
             _ => Err(format!(
                 "invalid reasoning effort: {s:?} (expected one of: none, minimal, low, medium, high, xhigh, max, ultra)"
@@ -1238,10 +1236,6 @@ mod tests {
         assert_eq!(
             serde_json::from_str::<ReasoningEffort>("\"max\"").unwrap(),
             ReasoningEffort::Max
-        );
-        assert_eq!(
-            serde_json::from_str::<ReasoningEffort>("\"ultra\"").unwrap(),
-            ReasoningEffort::Ultra
         );
     }
 

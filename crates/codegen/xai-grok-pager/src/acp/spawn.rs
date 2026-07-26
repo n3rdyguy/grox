@@ -26,14 +26,6 @@ use xai_grok_shell::{
 
 use super::router::GroxAgent;
 
-/// Extra slack when joining the agent OS thread after cancel so the flush
-/// can finish and the thread can unwind.
-const AGENT_JOIN_SLACK: Duration = Duration::from_secs(2);
-
-/// How long the join stays silent before telling an interactive user why exit
-/// is taking a moment. Short joins (the common case) print nothing.
-const JOIN_NOTICE_AFTER: Duration = Duration::from_millis(1500);
-
 /// Result of spawning a child agent.
 pub struct SpawnedAgent {
     /// Agent worker OS thread. Hand to [`AgentShutdownGuard`] so the worker is
@@ -209,8 +201,6 @@ pub async fn spawn_grok_shell(
     // Clone before `auth_manager` is moved into the agent closure below, so the
     // pager (voice channel) can share the same refreshing bearer.
     let auth_manager_for_pager = auth_manager.clone();
-
-    let skills_paths = agent_config.skills.paths.clone();
 
     let spawn_fn: Box<dyn FnOnce(AcpClientTx) -> Result<Rc<GroxAgent>> + Send + 'static> = {
         Box::new(move |client_tx| {
